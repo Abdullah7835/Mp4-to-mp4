@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MP4 to MP3 Converter</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Roboto:wght@400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --text-color: #333;
+            --container-bg: #ffffff;
+            --primary-color: #007bff;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --error-color: #dc3545;
+            --gradient: linear-gradient(135deg, #007bff, #00c6ff);
+        }
+
+        body.dark-mode {
+            --bg-color: #1e1e1e;
+            --text-color: #f0f0f0;
+            --container-bg: #2c2c2c;
+            --primary-color: #0d6efd;
+            --success-color: #198754;
+            --warning-color: #ffca2c;
+            --error-color: #dc3545;
+            --gradient: linear-gradient(135deg, #0d6efd, #0dcaf0);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            transition: background-color 0.3s;
+        }
+
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        #container {
+            background-color: var(--container-bg);
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            transition: background-color 0.3s;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+            color: var(--text-color);
+        }
+
+        #themeToggle {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-color);
+        }
+
+        #dropArea {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        #dropArea.active {
+            border-color: var(--primary-color);
+        }
+
+        #fileLabel {
+            display: inline-block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s, box-shadow 0.3s;
+            position: relative;
+        }
+
+        #fileLabel:hover {
+            background-color: darken(var(--primary-color), 10%);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        #fileLabel::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: -2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #fileLabel:hover::after {
+            opacity: 1;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #fileInfo {
+            text-align: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        #convertBtn {
+            display: block;
+            width: 100%;
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 1rem;
+            transition: background-color 0.3s, transform 0.3s;
+            position: relative;
+        }
+
+        #convertBtn:hover {
+            background-color: darken(var(--success-color), 10%);
+            transform: scale(1.02);
+        }
+
+        #convertBtn:disabled {
+            background-color: gray;
+            cursor: not-allowed;
+        }
+
+        #convertBtn.loading {
+            pointer-events: none;
+        }
+
+        #convertBtn.loading::before {
+            content: '';
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid white;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        #convertBtn::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: -2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #convertBtn:hover::after {
+            opacity: 1;
+        }
+
+        #progressContainer {
+            display: none;
+            margin-bottom: 1rem;
+        }
+
+        #progressBar {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #e0e0e0;
+            overflow: hidden;
+        }
+
+        #progressBar::-webkit-progress-bar {
+            background: #e0e0e0;
+        }
+
+        #progressBar::-webkit-progress-value {
+            background: var(--gradient);
+        }
+
+        #status {
+            text-align: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        #downloadBtn {
+            display: none;
+            width: 100%;
+            background-color: var(--warning-color);
+            color: #333;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.3s;
+            position: relative;
+        }
+
+        #downloadBtn:hover {
+            background-color: darken(var(--warning-color), 10%);
+            transform: scale(1.02);
+        }
+
+        #downloadBtn.pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        #downloadBtn::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: -2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 5px;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        #downloadBtn:hover::after {
+            opacity: 1;
+        }
+
+        #successAnimation {
+            display: none;
+            text-align: center;
+            font-size: 3rem;
+            color: var(--success-color);
+            animation: bounce 1s;
+        }
+
+        #errorModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: var(--container-bg);
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: center;
+            position: relative;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .close {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-30px); }
+            60% { transform: translateY(-15px); }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="particles"></canvas>
+    <div id="container">
+        <button id="themeToggle"><i class="fas fa-moon"></i></button>
+        <h1>MP4 to MP3 Converter</h1>
+        <div id="dropArea">
+            <label id="fileLabel" for="fileInput" data-tooltip="Select MP4 file"><i class="fas fa-upload"></i> Choose File</label>
+            <input type="file" id="fileInput" accept="video/mp4">
+            <p>or drag and drop here</p>
+        </div>
+        <p id="fileInfo"></p>
+        <button id="convertBtn" data-tooltip="Start conversion">Convert to MP3</button>
+        <div id="progressContainer">
+            <progress id="progressBar" value="0" max="100"></progress>
+        </div>
+        <p id="status"></p>
+        <button id="downloadBtn" data-tooltip="Download MP3">Download MP3</button>
+        <div id="successAnimation"><i class="fas fa-check-circle"></i></div>
+        <div id="errorModal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <p id="errorMessage"></p>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        import { Mp3Encoder } from 'https://cdn.jsdelivr.net/npm/@breezystack/lamejs@1.2.7/+esm';
+
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+        const dropArea = document.getElementById('dropArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const convertBtn = document.getElementById('convertBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const status = document.getElementById('status');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const successAnimation = document.getElementById('successAnimation');
+        const errorModal = document.getElementById('errorModal');
+        const errorMessage = document.getElementById('errorMessage');
+        const closeModal = document.querySelector('.close');
+
+        let selectedFile = null;
+        let video = null;
+        let audioContext = null;
+        let source = null;
+        let scriptNode = null;
+        let gainNode = null;
+        let mp3Encoder = null;
+        let mp3Data = [];
+        let mp3Blob = null;
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            themeToggle.innerHTML = body.classList.contains('dark-mode') ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+        });
+
+        dropArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropArea.classList.add('active');
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.classList.remove('active');
+        });
+
+        dropArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropArea.classList.remove('active');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type === 'video/mp4') {
+                handleFileSelect(file);
+            } else {
+                showError('Please drop an MP4 file.');
+            }
+        });
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if (file) {
+                handleFileSelect(file);
+            }
+        });
+
+        function handleFileSelect(file) {
+            selectedFile = file;
+            fileInfo.textContent = `File: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+            const url = URL.createObjectURL(file);
+            const tempVideo = document.createElement('video');
+            tempVideo.src = url;
+            tempVideo.onloadedmetadata = () => {
+                fileInfo.textContent += ` | Duration: ${Math.floor(tempVideo.duration / 60)}:${(tempVideo.duration % 60).toFixed(0).padStart(2, '0')}`;
+                URL.revokeObjectURL(url);
+            };
+        }
+
+        convertBtn.addEventListener('click', () => {
+            if (!selectedFile) {
+                showError('Please select an MP4 file first.');
+                return;
+            }
+            status.textContent = 'Loading video...';
+            convertBtn.disabled = true;
+            convertBtn.classList.add('loading');
+            video = document.createElement('video');
+            video.src = URL.createObjectURL(selectedFile);
+            video.onloadedmetadata = setupConverter;
+            video.onerror = () => {
+                showError('Error loading video.');
+                cleanup();
+            };
+            video.load();
+        });
+
+        function setupConverter() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            source = audioContext.createMediaElementSource(video);
+            const channels = video.audioTracks ? video.audioTracks.length : 2;
+            mp3Encoder = new Mp3Encoder(channels > 1 ? 2 : 1, audioContext.sampleRate, 128);
+            scriptNode = audioContext.createScriptProcessor(4096, channels > 1 ? 2 : 1, channels > 1 ? 2 : 1);
+            scriptNode.onaudioprocess = processAudio;
+            gainNode = audioContext.createGain();
+            gainNode.gain.value = 0;
+            source.connect(scriptNode);
+            scriptNode.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            video.onended = finalizeMP3;
+            video.ontimeupdate = updateProgress;
+            video.onplay = () => {
+                status.textContent = 'Converting...';
+                progressContainer.style.display = 'block';
+                progressBar.value = 0;
+            };
+            audioContext.resume().then(() => {
+                video.play().catch((err) => {
+                    showError('Error playing video: ' + err.message);
+                    cleanup();
+                });
+            });
+        }
+
+        function updateProgress() {
+            if (video.duration) {
+                progressBar.value = (video.currentTime / video.duration) * 100;
+            }
+        }
+
+        function floatTo16BitPCM(input) {
+            const output = new Int16Array(input.length);
+            for (let i = 0; i < input.length; i++) {
+                const s = Math.max(-1, Math.min(1, input[i]));
+                output[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+            return output;
+        }
+
+        function processAudio(e) {
+            const left = e.inputBuffer.getChannelData(0);
+            const left16 = floatTo16BitPCM(left);
+            let mp3buf;
+            if (e.inputBuffer.numberOfChannels > 1) {
+                const right = e.inputBuffer.getChannelData(1);
+                const right16 = floatTo16BitPCM(right);
+                mp3buf = mp3Encoder.encodeBuffer(left16, right16);
+            } else {
+                mp3buf = mp3Encoder.encodeBuffer(left16);
+            }
+            if (mp3buf.length > 0) {
+                mp3Data.push(mp3buf);
+            }
+        }
+
+        function finalizeMP3() {
+            const mp3buf = mp3Encoder.flush();
+            if (mp3buf.length > 0) {
+                mp3Data.push(mp3buf);
+            }
+            mp3Blob = new Blob(mp3Data, { type: 'audio/mp3' });
+            downloadBtn.style.display = 'block';
+            downloadBtn.classList.add('pulse');
+            status.textContent = 'Conversion complete!';
+            progressBar.value = 100;
+            successAnimation.style.display = 'block';
+            cleanup();
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (mp3Blob) {
+                if (window.Android) {
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                        const base64data = reader.result.split(',')[1];
+                        window.Android.getBase64FromBlobData(base64data);
+                    };
+                    reader.readAsDataURL(mp3Blob);
+                } else {
+                    const url = URL.createObjectURL(mp3Blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = selectedFile.name.replace('.mp4', '.mp3');
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }
+            }
+        });
+
+        function cleanup() {
+            if (audioContext) audioContext.close();
+            if (video) {
+                video.pause();
+                video.removeAttribute('src');
+                video = null;
+            }
+            if (scriptNode) scriptNode.onaudioprocess = null;
+            mp3Data = [];
+            convertBtn.disabled = false;
+            convertBtn.classList.remove('loading');
+            setTimeout(() => {
+                progressContainer.style.display = 'none';
+            }, 2000);
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorModal.style.display = 'flex';
+        }
+
+        closeModal.addEventListener('click', () => {
+            errorModal.style.display = 'none';
+        });
+
+        window.addEventListener('click', (e) => {
+            if (e.target === errorModal) {
+                errorModal.style.display = 'none';
+            }
+        });
+
+        // Background Particles
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const particles = [];
+        for (let i = 0; i < 100; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                radius: Math.random() * 2 + 1,
+                dx: (Math.random() - 0.5) * 2,
+                dy: (Math.random() - 0.5) * 2
+            });
+        }
+
+        function animateParticles() {
+            requestAnimationFrame(animateParticles);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fillStyle = body.classList.contains('dark-mode') ? 'rgba(255, 255, 255, 0.5)' : 'rgba(0, 0, 0, 0.5)';
+                ctx.fill();
+                p.x += p.dx;
+                p.y += p.dy;
+                if (p.x < 0 || p.x > canvas.width) p.dx = -p.dx;
+                if (p.y < 0 || p.y > canvas.height) p.dy = -p.dy;
+            });
+        }
+
+        animateParticles();
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
